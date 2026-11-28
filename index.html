@@ -1,0 +1,155 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>LIFEBOUND</title>
+<style>
+:root{--bg:#eef1f5;--cd:#fff;--tx:#1b2430;--mu:#6b7785;--ln:#dde3ea;--ac:#2fa75f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--cd:#1a222d;--tx:#e8eef5;--mu:#8a98a8;--ln:#2a3544}}
+:root[data-theme="dark"]{--bg:#10151c;--cd:#1a222d;--tx:#e8eef5;--mu:#8a98a8;--ln:#2a3544}
+html,body{height:100%;margin:0}body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{max-width:520px;margin:auto;height:100%;display:flex;flex-direction:column}
+#app.fl{animation:fl .4s}@keyframes fl{0%{background:#ffd54a55}100%{background:none}}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-weight:800;font-size:14px}
+header button{border:1px solid var(--ln);background:var(--cd);border-radius:8px;padding:4px 9px;font-size:12px}
+#feed{flex:1;overflow:auto;padding:0 12px 8px}
+.ah{font-weight:800;color:var(--ac);margin:14px 2px 4px;font-size:13px}
+.ln{background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:9px 11px;margin:5px 0}
+#bot{background:var(--cd);border-top:1px solid var(--ln);padding:8px 12px}
+.b{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px}.b span{width:84px}.t{flex:1;height:10px;background:var(--ln);border-radius:9px;overflow:hidden}.t i{display:block;height:100%;border-radius:9px;transition:.3s}
+#age{width:100%;margin:8px 0;padding:14px;border:0;border-radius:14px;background:var(--ac);color:#fff;font-size:20px;font-weight:900}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#tabs button{border:1px solid var(--ln);background:var(--bg);border-radius:10px;padding:8px 0;font-size:12px}
+#ov{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:5}#ov.on{display:flex}
+#mc{width:100%;max-width:520px;max-height:85%;overflow:auto;background:var(--cd);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#mc h3{margin:0 0 6px;font-size:18px}#mc p{color:var(--mu);margin:4px 0 10px}
+.bt button{display:block;width:100%;text-align:left;margin:7px 0;padding:12px;border:1px solid var(--ln);background:var(--bg);border-radius:11px}
+.bt button:active{background:var(--ac);color:#fff}
+#mc input{width:100%;padding:11px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--tx);box-sizing:border-box;font:inherit}
+#ts{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:9}#ts.on{opacity:1}
+</style></head><body>
+<div id="app"><header><span id="top">LIFEBOUND</span><button id="nl">New life</button></header><div id="feed"></div>
+<div id="bot"><div id="bars"></div><button id="age">Age +</button><div id="tabs"><button data-t="job">💼<br>Job</button><button data-t="sch">🎓<br>School</button><button data-t="mon">💰<br>Money</button><button data-t="ppl">❤️<br>People</button><button data-t="act">🎯<br>Do</button></div></div></div>
+<div id="ov"><div id="mc"></div></div><div id="ts"></div>
+<script>
+(()=>{'use strict';
+const $=i=>document.getElementById(i),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),P=a=>a[R(0,a.length-1)],cl=n=>Math.max(0,Math.min(100,Math.round(n))),ch=p=>Math.random()<p,$$=n=>'$'+Math.round(n).toLocaleString('en-AU');
+const K='lifebound_save_v2';let S=null,busy=false;
+const FN=['Alex','Jamie','Taylor','Jordan','Morgan','Riley','Sam','Avery','Casey','Harper','Noah','Mia','Oliver','Isla','Leo','Ruby','Ethan','Zoe'],LN=['Bennett','Hayes','Carter','Reed','Parker','Wright','Foster','Mitchell','Brooks','Turner'],CO=['Australia','the United States','the United Kingdom','Canada','Japan','Brazil','India','Germany'];
+const JOBS=[['Fast food worker',16,30000,0],['Retail assistant',16,34000,0],['Musician',16,50000,0],['Actor',18,90000,0],['Pro athlete',18,150000,0],['Electrician',18,70000,0],['Chef',18,60000,0],['Teacher',22,75000,1],['Nurse',22,80000,1],['Software developer',22,110000,1],['Lawyer',24,140000,1],['Surgeon',26,250000,1]];
+const mk=(role,age,rel=60)=>({id:Math.random().toString(36).slice(2),n:P(FN)+' '+(role=='Parent'||role=='Child'?S.last:P(LN)),role,age,rel,alive:1});
+const hasPt=()=>S.p.some(p=>p.alive&&(p.role=='Partner'||p.role=='Spouse'));
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const toast=t=>{$('ts').textContent=t;$('ts').classList.add('on');setTimeout(()=>$('ts').classList.remove('on'),1800)};
+const beep=(f=440,d=.08)=>{try{const c=beep.c||(beep.c=new(window.AudioContext||window.webkitAudioContext)()),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}catch(e){}};
+const flash=()=>{beep(660);$('app').classList.remove('fl');void $('app').offsetWidth;$('app').classList.add('fl');try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}};
+const lg=(t,i='')=>S.lg.push({a:S.age,t,i});
+const ach=n=>{if(!S.ach.includes(n)){S.ach.push(n);lg('🏆 Achievement: '+n)}};
+function ap(f){for(const k in f){const v=f[k];if(k=='m'){S.m+=v;if(S.m<0){S.debt-=S.m;S.m=0}}else if(k=='f')S.fl[v]=1;else if(k=='pt')addPt();else if(k=='fr')addFr('Friend');else if(k=='rv')addFr('Rival');else if(k=='rec')S.rec=(S.rec||0)+v;else if(k=='kid'){const c=mk('Child',0,80);S.p.push(c);lg('👶 You had a child, '+c.n+'.');ach('Parent')}else if(k=='pet'){const p={id:Math.random().toString(36).slice(2),n:P(['Rex','Luna','Milo','Bella','Coco']),role:'Pet',age:0,rel:90,alive:1};S.p.push(p);lg('🐾 You adopted '+p.n+'.')}else if(k=='ret')S.job=null;else S[k]=cl(S[k]+v)}}
+function addFr(r){const p=mk(r,S.age+R(-3,3),r=='Rival'?25:65);S.p.push(p);lg((r=='Rival'?'😤 You now have a rival, ':'🤝 You made a friend, ')+p.n+'.')}
+function addPt(){const p=mk('Partner',S.age+R(-3,3),55);S.p.push(p);lg('💕 You started dating '+p.n+'.')}
+function born(name){const last=P(LN),w=R(0,4);S={name,last,country:P(CO),age:0,alive:1,h:R(55,95),hl:R(65,100),sm:R(25,85),lk:R(25,95),k:50,m:0,debt:0,fam:[2000,10000,40000,120000,400000][w],job:null,perf:50,deg:0,uni:0,fl:{},p:[],as:[],lg:[],seen:{},ach:[],did:{}};
+ const sc=R(1,12),a=mk('Parent',R(24,40),R(60,95)),b=mk('Parent',R(24,40),R(60,95));if(sc>1)S.p.push(a,b);if(sc==1)S.fam=0;if(sc==2)S.fam=3e6;if(sc==3){S.fam=2e7;S.lk=cl(S.lk+15)}
+ lg('🎂 You were born in '+S.country+' to '+['a struggling','a modest','a comfortable','a wealthy','a very rich'][w]+' family. '+(sc==1?'You were orphaned and raised in care.':'Your parents are '+a.n+' and '+b.n+'.')+(sc==2?' Your family is extremely rich.':sc==3?' Your parents are famous.':''));render();save()}
+const render=()=>{if(!S)return;$('top').textContent=S.name+' '+S.last+' · '+$$(S.m)+(S.debt?' · debt '+$$(S.debt):'');
+ $('bars').innerHTML=[['😊','Happy','h'],['❤️','Health','hl'],['🧠','Smarts','sm'],['✨','Looks','lk']].map(([i,n,k])=>`<div class="b"><span>${i} ${n}</span><div class="t"><i style="width:${S[k]}%;background:hsl(${S[k]*1.2},70%,45%)"></i></div></div>`).join('');
+ let o='',la=-1;for(const e of S.lg.slice(-250)){if(e.a!==la){o+=`<div class="ah">Age ${e.a} · ${2026+e.a}</div>`;la=e.a}o+=`<div class="ln">${e.i} ${e.t}</div>`}
+ $('feed').innerHTML=o;$('feed').scrollTop=1e9;$('age').style.opacity=S.alive?1:.4};
+function modal(h,btns){$('mc').innerHTML=h+'<div class="bt">'+btns.map((b,i)=>`<button data-i="${i}">${b[0]}</button>`).join('')+'</div>';$('ov').classList.add('on');$('mc').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>btns[b.dataset.i][1]())}
+const close=()=>{$('ov').classList.remove('on');busy=false};
+function once(k,fn,nx){if(S.did[k]){toast('Already done this year');return}S.did[k]=1;fn();render();save();if(S.hl<=0)return die('poor health');nx&&nx()}
+function die(c){if(!S.alive)return;S.alive=0;beep(160,.5);lg('💀 You died aged '+S.age+' from '+c+'.');if(S.age>=100)ach('Centenarian');save();render();busy=true;
+ const nw=S.m-S.debt,sc=Math.round(S.age*10+nw/2000+S.ach.length*50+S.k),kids=S.p.filter(x=>x.role=='Child'&&x.alive).length,rb=S.age<25?'Short life':(S.rec||0)>=2?'Criminal':nw>1e6?'Rich':S.deg&&S.sm>75?'Scholar':kids>=2?'Family person':'Ordinary life',fam=S.p.filter(x=>x.alive).map(x=>x.n).join(', ')||'nobody';let H=[];try{H=JSON.parse(localStorage.getItem('lifebound_hist')||'[]')}catch(e){}H.unshift({n:S.name+' '+S.last,age:S.age,rb,sc});H=H.slice(0,8);try{localStorage.setItem('lifebound_hist',JSON.stringify(H))}catch(e){}
+ modal(`<h3>💀 You died aged ${S.age}</h3><p>Cause: ${c}</p><p><i>${S.name} ${S.last} died aged ${S.age} from ${c}. ${S.job?'They worked as a '+S.job.t+'. ':''}They left behind ${$$(nw)} and are survived by ${fam}.</i></p><p>🎗️ <b>${rb}</b> · Net worth ${$$(nw)} · Karma ${S.k}<br>Achievements: ${S.ach.join(', ')||'none'}<br><b>Life score: ${sc}</b></p><p>Past lives:<br>${H.map(h=>h.n+' ('+h.age+') · '+h.rb+' · '+h.sc).join('<br>')}</p>`,[['Start a new life',()=>{close();start()}]])}
+// events
+const EV=[],E=(i,a,b,ic,t,c,f)=>EV.push({i,a:[a,b],ic,t,c,f});
+E('toy',2,6,'🧸','A kid at nursery grabs your toy.',[['Hit them',{k:-4,h:3},'You hit the kid. Your teacher was not impressed.'],['Tell a teacher',{k:2},'The teacher sorted it out.'],['Let it go',{h:-2,k:3},'You let it go and felt a bit sad.']]);
+E('bully',6,17,'🏫','A kid at school keeps picking on you.',[['Fight back',{k:-3},'You won and the bully backed off.',.5,{hl:-8,h:-5},'You lost and got a black eye.'],['Tell a teacher',{k:2,h:-1},'The teacher stepped in.'],['Ignore it',{h:-6},'You kept your head down. It hurt.']]);
+E('cheat',12,18,'📝','Big exam tomorrow and you did not study. A classmate offers you their answers.',[['Cheat',{sm:-1},'You copied and passed.',.6,{k:-8,h:-6},'You were caught cheating and suspended.'],['Study all night',{sm:4,hl:-2},'You crammed and did well.'],['Wing it',{sm:-1,h:1},'You winged it. Average results.']]);
+E('skip',13,17,'🚬','Your mates want to skip class.',[['Skip',{h:6,sm:-3,k:-2},'You skipped class and had a blast.'],['Go to class',{sm:2},'You stayed and learned something.']]);
+E('drop',16,17,'🎒','You are sick of school. Drop out?',[['Drop out',{f:'dropout',h:5,sm:-3},'You dropped out of school.'],['Stay',{sm:2,h:-2},'You stuck it out.']]);
+E('party',15,30,'🍻','Friends invite you to a wild party.',[['Go all in',{h:8,hl:-5,lk:-1},'Best night ever, worst morning ever.',.7,{h:-6,k:-4,m:-300},'It got messy. You regret everything.'],['Go and behave',{h:4},'You had fun and stayed sensible.'],['Stay home',{h:-1,sm:1},'You stayed in.']]);
+E('smoke',14,25,'🚬','A friend offers you a cigarette.',[['Try it',{hl:-6,f:'smoker'},'You coughed a lot. You tried it again later.'],['Refuse',{k:2},'You said no.']]);
+E('crush',14,35,'💘','Someone catches your eye.',[['Ask them out',{pt:1,h:8},'They said yes!',.5,{h:-8},'They said no. Ouch.'],['Stay quiet',{h:-2},'You never said a word.']],()=>!hasPt());
+E('crash',17,80,'🚗','Another car cuts in front of you.',[['Brake hard',{},'You stopped just in time.',.8,{hl:-20,m:-3000},'You crashed. Ouch.'],['Swerve',{},'You dodged it.',.5,{hl:-25,m:-4000},'You hit a pole.']]);
+E('flu',1,90,'🤒','You come down with the flu.',[['See a doctor',{m:-150,hl:2},'The doctor sorted you out.'],['Tough it out',{hl:-8},'It knocked you around for weeks.'],['Rest at home',{hl:-2,h:-2},'You stayed in bed.']]);
+E('ill',30,90,'🏥','You notice worrying symptoms.',[['Go to hospital',{m:-4000,hl:8},'Caught early. Treatment worked.'],['Ignore it',{},'It was nothing.',.5,{hl:-30,h:-10},'It was serious. Your health has taken a big hit.']]);
+E('wallet',14,80,'👛','You find a wallet with $400 inside.',[['Keep it',{m:400,k:-8},'You kept the cash.'],['Return it',{k:8,h:3},'The owner was very thankful.']]);
+E('loan',20,70,'💸','A friend asks to borrow $1000.',[['Lend it',{m:-1000},'They paid you back with thanks.',.5,{h:-3},'You never saw that money again.'],['Refuse',{h:-1},'You said no.']]);
+E('late',22,60,'⏰','Your boss wants you to work late all week.',[['Say yes',{h:-5,hl:-2,f:'late'},'You worked hard. Your boss noticed.'],['Refuse',{h:2},'You went home on time.']],()=>S.job);
+E('credit',22,60,'😠','A coworker takes credit for your work.',[['Confront them',{},'They admitted it. Your boss noticed.',.5,{h:-4},'It turned into an argument.'],['Let it go',{h:-5},'You stewed on it for weeks.']],()=>S.job);
+E('flirt',25,60,'😏','A coworker flirts with you.',[['Flirt back',{h:4,k:-12},'It was fun, and nobody found out.',.5,{h:-15,f:'caught'},'Your partner found out and left you.'],['Walk away',{k:5},'You kept it professional.']],()=>hasPt());
+E('mug',18,80,'🔪','A stranger demands your wallet.',[['Hand it over',{m:-300},'They took it and ran.'],['Fight back',{k:3},'You scared them off.',.4,{hl:-25,m:-300},'You got hurt and robbed.'],['Run',{},'You got away.',.6,{hl:-10,m:-300},'They caught you.']]);
+E('gym',16,60,'🏋️','A new gym opens near you.',[['Join',{m:-400,hl:5,lk:4},'You started going regularly.'],['Skip it',{},'You stayed on the couch.']]);
+E('pet',6,70,'🐶','You see a stray dog.',[['Adopt it',{m:-300,h:8,pet:1},'You have a new best friend.'],['Walk by',{h:-1},'You kept walking.']]);
+E('viral',16,45,'📱','A video of you goes viral.',[['Lean in',{m:2000,h:8},'You got famous for a week and made some cash.',.5,{h:-10,lk:-3},'People mocked you online.'],['Delete it',{},'It disappeared.']]);
+E('scam',20,80,'📞','A caller says you won a prize if you pay a fee.',[['Pay',{m:-500,h:-4},'It was a scam.'],['Hang up',{k:1},'Good call.']]);
+E('steal',16,50,'🕶️','A mate suggests shoplifting.',[['Do it',{m:200,k:-6},'You got away with it.',.6,{h:-8,k:-10,m:-500,rec:1},'You were caught and fined.'],['Refuse',{k:3},'You said no.']]);
+E('hol',18,80,'✈️','Time for a holiday?',[['Go overseas',{m:-3500,h:10},'You had an unforgettable trip.'],['Go local',{m:-600,h:5},'A nice little break.'],['Skip it',{},'You saved your money.']]);
+E('mid',40,55,'🏎️','You feel restless in midlife.',[['Buy a sports car',{m:-30000,h:8,lk:2},'You bought a sports car. It is awesome.'],['Take up a hobby',{h:5,sm:2},'You found a new passion.'],['Do nothing',{h:-3},'Life goes on.']]);
+E('mem',70,100,'🧠','Your memory is slipping.',[['See a doctor',{m:-300,sm:-2},'The doctor gave you some exercises.'],['Ignore it',{sm:-8,h:-3},'It got a bit worse.']]);
+E('ret',62,70,'🪑','Time to think about retirement.',[['Retire',{ret:1,h:8},'You retired. Time to relax.'],['Keep working',{hl:-2},'You kept working.']],()=>S.job);
+E('fr',6,40,'🧑‍🤝‍🧑','You meet someone who could be a great friend.',[['Befriend them',{h:4,fr:1},'You clicked straight away.'],['Keep to yourself',{},'You stayed alone.']]);
+E('riv',12,40,'😤','Someone keeps competing with you at everything.',[['Compete',{sm:2,rv:1},'The rivalry is on.'],['Ignore them',{h:-1},'You ignored it.']]);
+E('chore',6,12,'🧹','Your parents ask you to do chores.',[['Do them',{k:2,h:-1},'You helped out.'],['Refuse',{h:2,k:-2},'You got out of it.']]);
+E('vase',6,12,'🏺','You broke a vase at home.',[['Confess',{k:4,h:-2},'You owned up.'],['Blame the dog',{},'They believed you.',.5,{k:-4,h:-4},'You were caught lying.']]);
+E('team',8,17,'⚽','Tryouts for the school team are on.',[['Try out',{hl:3,lk:2,h:4},'You made the team!',.5,{h:-5},'You did not make it.'],['Skip it',{},'You stayed out of it.']]);
+E('prom',16,18,'💃','Prom night is here.',[['Go with a date',{m:-200,h:6},'You had a magical night.'],['Skip it',{h:-2},'You stayed home.']]);
+E('rent',18,35,'🏚️','Your landlord raises the rent.',[['Argue',{},'They dropped the increase.',.3,{h:-3},'They refused.'],['Pay up',{m:-1500},'You paid the extra.']]);
+E('wed',22,45,'💒','A friend invites you to their wedding.',[['Go',{m:-300,h:4},'It was a lovely day.'],['Skip',{h:-2},'You did not go.']]);
+E('cas',18,60,'🎲','Friends take you to the casino.',[['Bet big',{m:3000,h:5},'You hit big!',.35,{m:-2000,h:-4},'You lost your shirt.'],['Watch',{},'You just watched.']]);
+E('stk',21,70,'📈','A coworker tips you on a stock.',[['Invest $2,000',{m:2000},'The stock soared.',.45,{m:-2000},'The stock crashed.'],['Pass',{},'You passed.']]);
+E('baby',20,42,'👶','Your partner wants a baby.',[['Yes',{kid:1,h:6},'A new chapter begins.'],['Not yet',{h:-2},'You said not yet.']],()=>hasPt());
+E('burn',25,55,'🔥','You feel burnt out at work.',[['Take leave',{h:8,hl:2},'You recharged.'],['Push on',{hl:-5,h:-6},'You burnt yourself out.']],()=>S.job);
+E('storm',30,80,'🌪️','A storm damages your home.',[['Pay for repairs',{m:-5000},'Repairs done.'],['Fix it cheaply',{m:-500},'The patch held.',.5,{m:-9000,h:-4},'The patch failed.']]);
+E('ex',22,60,'📱','An ex messages you late at night.',[['Reply',{h:3,k:-3},'You chatted for hours.'],['Ignore',{k:2},'You ignored it.']]);
+E('gk',55,90,'👴','Your child calls with news of a baby.',[['Celebrate',{h:8},'You are going to be a grandparent!']],()=>S.p.some(p=>p.role=='Child'&&p.alive));
+E('chase',17,50,'🚔','Police flash their lights behind you.',[['Pull over',{m:-200},'You got a fine.'],['Run',{k:-5},'You escaped!',.3,{rec:1,m:-2000,h:-10},'You were caught and charged.']]);
+E('drink',18,60,'🍺','Your drinking has become a habit.',[['Cut back',{hl:2},'You cut back.'],['Keep going',{hl:-4,f:'addict'},'You are hooked.']],()=>!S.fl.addict);
+const FL=[[1,4,'You threw a tantrum in the supermarket.',{h:-1}],[1,4,'You said your first full sentence.',{sm:2}],[3,6,'You drew on the walls.',{}],[5,12,'You lost a tooth.',{}],[5,12,'You got a gold star at school.',{sm:2}],[6,12,'You fell off your bike and scraped your knee.',{hl:-2}],[10,17,'You got a pimple on photo day.',{lk:-3}],[10,17,'You had a growth spurt.',{lk:2}],[12,17,'Your parents grounded you.',{h:-3}],[16,60,'You got a parking fine.',{m:-120}],[16,60,'You had a great hair day.',{lk:1,h:2}],[18,70,'You caught a cold.',{hl:-3}],[18,70,'You found $50 in an old jacket.',{m:50}],[18,70,'You binged a whole TV series.',{h:2}],[20,80,'A friend got married.',{h:1}],[30,90,'Your back started acting up.',{hl:-3}],[40,90,'You noticed a few grey hairs.',{lk:-2}],[60,100,'You forgot where you left your keys.',{sm:-1}],[18,90,'You had a lovely quiet year.',{h:3}],[1,100,'Nothing much happened this year.',{}]];
+function ev(e){S.seen[e.i]=S.age;busy=true;flash();modal(`<h3>${e.ic} ${e.t}</h3>`,e.c.map(c=>[c[0],()=>{let f=c[1],t=c[2];if(c[3]!==undefined&&!ch(c[3])){f=c[4]||{};t=c[5]}ap(f);lg(t,e.ic);close();render();save();if(S.hl<=0)die('poor health')}]))}
+function up(){if(!S.alive||busy)return;const a=++S.age;beep(520,.05);S.did={};lg('🎂 You turned '+a+'.');
+ if(a>30&&ch(.5))S.lk=cl(S.lk-1);if(a>45)S.hl=cl(S.hl-R(0,a>70?5:2));if(S.fl.smoker)S.hl=cl(S.hl-1);if(S.fl.addict){S.hl=cl(S.hl-2);ap({m:-2000})}S.h=cl(S.h+R(-2,1));
+ if(a==5)lg('🏫 You started primary school.');if(a==13)lg('📚 You started secondary school.');if(a==18&&!S.fl.dropout)lg('🎓 You finished school.');
+ for(const p of S.p){if(!p.alive)continue;p.age++;if(p.role=='Child')continue;if(p.role=='Pet'){if(ch(p.age>11?(p.age-11)*.15:.005)){p.alive=0;ap({h:-8});lg('🐾 Your pet '+p.n+' passed away.')}continue}if(p.role=='Friend'&&ch(.03)){p.role='Enemy';p.rel=10;lg('😡 '+p.n+' betrayed you and is now your enemy.')}if(ch(p.age>70?(p.age-70)*.02:.003)){p.alive=0;ap({h:-10});lg('😢 '+p.n+' ('+p.role+') passed away.');if(p.role=='Parent'){const x=Math.round(S.fam*R(5,12)/10);S.m+=x;lg('💰 You inherited '+$$(x)+'.')}}}
+ if(hasPt()&&a>19&&a<43&&ch(.1)){const c=mk('Child',0,80);S.p.push(c);lg('👶 You had a child, '+c.n+'.');ach('Parent')}
+ if(S.job){const j=S.job,net=Math.round(j.s*.75);S.m+=net;lg('You earned '+$$(net)+' after tax as a '+j.t+'.','💼');S.perf=cl(S.perf+R(-8,5)+(S.fl.late?5:0));delete S.fl.late;
+  if(S.perf<20&&ch(.5)){S.job=null;lg('You were fired.','💼');ap({h:-8})}else if(S.perf>70&&ch(.35)){j.s=Math.round(j.s*1.15);lg('You got a promotion and a pay rise!','💼')}}
+ if(a>=18){const kids=S.p.filter(p=>p.role=='Child'&&p.alive).length,c=(S.as.includes('🏡 House')?0:14000)+8000+kids*3000;ap({m:-c});lg('Living costs: '+$$(c)+'.','🏠')}
+ if(S.debt){S.debt=Math.round(S.debt*1.07)}
+ if(S.uni>0){S.uni--;S.debt+=9000;ap({sm:2});lg('You studied at university. Tuition added $9,000 to your debt.','🎓');if(!S.uni){S.deg=1;lg('You graduated from university!','🎓');ach('Graduate')}}
+ const fl=FL.filter(f=>a>=f[0]&&a<=f[1]);for(let i=0;i<R(1,2);i++){const f=P(fl);ap(f[3]);lg(f[2])}
+ const dp=a>=100?1:S.hl<12?.35:a>60?(a-60)*.005:.0008;
+ if(S.m-S.debt>=1e6)ach('Millionaire');if(S.m-S.debt>=1e9)ach('Billionaire');if(S.p.filter(x=>x.role=='Child').length>=3)ach('Big family');if((S.rec||0)>=3)ach('Convict');
+ render();save();
+ if(S.hl<=0||ch(dp))return die(a>60?P(['old age','heart failure','pneumonia']):S.hl<=0?'poor health':P(['an accident','a sudden illness']));
+ if(ch(.6)){const c=EV.filter(e=>a>=e.a[0]&&a<=e.a[1]&&(S.seen[e.i]===undefined||a-S.seen[e.i]>12)&&(!e.f||e.f()));if(c.length)ev(P(c))}}
+// sheets
+function jobSheet(){if(S.age<16)return toast('You are too young to work.');
+ if(S.job){const j=S.job;return modal(`<h3>💼 ${j.t}</h3><p>${$$(j.s)}/yr · performance ${S.perf}%</p>`,[['Work hard',()=>once('w',()=>{S.perf=cl(S.perf+12);ap({h:-2});lg('You put in extra effort at work.','💼')},jobSheet)],['Slack off',()=>once('w',()=>{S.perf=cl(S.perf-12);ap({h:2});lg('You slacked off at work.','💼')},jobSheet)],['Ask for a raise',()=>once('r',()=>{if(ch(S.perf/160)){j.s=Math.round(j.s*1.1);lg('Your boss gave you a raise!','💰')}else{S.perf=cl(S.perf-10);lg('Your boss said no to the raise.','💼')}},jobSheet)],['Quit',()=>{S.job=null;lg('You quit your job.','💼');render();save();jobSheet()}],['Close',close]])}
+ modal('<h3>💼 Jobs</h3><p>🎓 means a degree is needed.</p>',JOBS.filter(j=>S.age>=j[1]).map(j=>[j[0]+' · '+$$(j[2])+(j[3]?' 🎓':''),()=>{if(j[3]&&!S.deg)return toast('You need a degree.');once('j'+j[0],()=>{if(ch(.3+S.sm/200+(S.deg?.2:0)-(j[2]>100000?.2:0)-(S.rec||0)*.1)){S.job={t:j[0],s:j[2]};S.perf=50;lg('You got a job as a '+j[0]+'!','💼')}else lg('Your application for '+j[0]+' was rejected.','💼')},jobSheet)}]).concat([['Close',close]]))}
+function schSheet(){if(S.age<5)return toast('You are too young.');const st=['Study hard',()=>once('s',()=>{ap({sm:4,h:-1});lg('You studied hard.','📚')},schSheet)];
+ if(S.age<18)return modal('<h3>🎓 School</h3>',[st,['Ask a teacher for help',()=>once('t',()=>{ap({sm:2});lg('A teacher helped you out.','📚')},schSheet)],['Close',close]]);
+ modal(`<h3>🎓 Education</h3><p>${S.deg?'You have a degree.':S.uni?'University: '+S.uni+' years left.':'No degree.'}</p>`,[st,['Apply to university',()=>{if(S.deg||S.uni)return toast('Already studying or done.');if(S.fl.dropout)return toast('You need to finish school first.');once('u',()=>{if(ch(S.sm/100+.1)){S.uni=4;lg('You got into university! It is a 4 year course.','🎓')}else lg('Your university application was rejected.','🎓')},schSheet)}],['Close',close]])}
+function monSheet(){const buy=(n,c,f)=>[`Buy ${n} · ${$$(c)}`,()=>{if(S.m<c)return toast('Not enough cash.');if(S.as.includes(n))return toast('You already own this.');S.m-=c;S.as.push(n);ap(f);lg('You bought a '+n.slice(3).toLowerCase()+'.','💰');render();save();monSheet()}];
+ modal(`<h3>💰 Money</h3><p>Cash ${$$(S.m)} · Debt ${$$(S.debt)}<br>Assets: ${S.as.join(', ')||'none'}</p>`,[buy('🚗 Car',15000,{h:4,lk:1}),buy('🏡 House',350000,{h:8,k:0}),['Borrow $10,000',()=>{S.debt+=10000;S.m+=10000;lg('You took a $10,000 loan.','🏦');render();save();monSheet()}],['Repay $5,000',()=>{const x=Math.min(5000,S.debt,S.m);if(!x)return toast('Nothing to repay.');S.debt-=x;S.m-=x;lg('You repaid '+$$(x)+' of debt.','🏦');render();save();monSheet()}],['Close',close]])}
+function perSheet(p){modal(`<h3>${p.n}</h3><p>${p.role} · age ${p.age} · relationship ${p.rel}%</p>`,[
+ ['Spend time',()=>once(p.id+'s',()=>{p.rel=cl(p.rel+8);ap({h:2});lg('You spent time with '+p.n+'.','❤️')},()=>perSheet(p))],
+ ['Compliment',()=>once(p.id+'c',()=>{p.rel=cl(p.rel+5);lg('You complimented '+p.n+'.','❤️')},()=>perSheet(p))],
+ ['Argue',()=>{p.rel=cl(p.rel-10);ap({h:-2});lg('You argued with '+p.n+'.','😠');render();save();perSheet(p)}],
+ ['Ask for money',()=>once(p.id+'m',()=>{if(ch(p.rel/150)){const x=R(100,2000);ap({m:x});p.rel=cl(p.rel-3);lg(p.n+' gave you '+$$(x)+'.','💵')}else{p.rel=cl(p.rel-8);lg(p.n+' said no.','💵')}},()=>perSheet(p))],
+ ['Insult',()=>{p.rel=cl(p.rel-15);ap({k:-3});lg('You insulted '+p.n+'.','😤');render();save();perSheet(p)}]]
+ .concat(p.role=='Partner'?[['Propose',()=>once(p.id+'p',()=>{if(p.rel>65&&ch(p.rel/110)){p.role='Spouse';lg('💍 You married '+p.n+'!');ach('Married')}else{p.rel=cl(p.rel-20);lg(p.n+' said no to your proposal.','💔')}},()=>perSheet(p))]]:[])
+ .concat(p.role=='Partner'||p.role=='Spouse'?[['Break up / divorce',()=>{if(p.role=='Spouse')S.m=Math.round(S.m/2);S.p=S.p.filter(x=>x!==p);lg('You split up with '+p.n+'.','💔');render();save();pplSheet()}]]:[]).concat([['Back',pplSheet]]))}
+function pplSheet(){modal('<h3>❤️ People</h3>',S.p.filter(p=>p.alive).map(p=>[`${p.n} · ${p.role}, ${p.age} · ${p.rel}%`,()=>perSheet(p)]).concat([['Close',close]]))}
+function actSheet(){const A=(l,k,f)=>[l,()=>once(k,f,actSheet)];
+ modal('<h3>🎯 Do something</h3>',[A('🏋️ Go to the gym ($30)','g',()=>{ap({m:-30,hl:4,lk:2});lg('You hit the gym.','🏋️')}),A('🩺 See a doctor ($100)','d',()=>{ap({m:-100,hl:8});lg('You had a check-up.','🩺')}),A('🧘 Meditate','md',()=>{ap({h:4});lg('You meditated.','🧘')}),A('🤝 Volunteer','v',()=>{ap({k:5,h:3});lg('You volunteered.','🤝')}),
+  A('💘 Look for love','l',()=>{if(S.age<16)return lg('You are too young.');if(hasPt())return lg('You already have a partner.');if(ch(.25+S.lk/250))addPt();else{ap({h:-3});lg('You struck out on the dating scene.','💔')}}),
+  ['🎟️ Buy a lottery ticket ($10)',()=>{if(S.age<18||S.m<10)return toast('Not possible right now.');ap({m:-10});if(ch(1/2000)){ap({m:500000});ach('Lucky');lg('You won $500,000 on the lottery!','🎟️')}else toast('No luck.');render();save()}],
+  ['🎰 Gamble $500',()=>{if(S.age<18||S.m<500)return toast('Not possible right now.');if(ch(.45)){ap({m:500,h:3});lg('You won $500 at the casino.','🎰')}else{ap({m:-500,h:-3});lg('You lost $500 at the casino.','🎰')}render();save()}],
+  A('💇 Haircut ($50)','hc',()=>{ap({m:-50,lk:2});lg('You got a new haircut.','💇')}),A('🖋️ Tattoo ($300)','tt',()=>{ap({m:-300,h:3,lk:ch(.7)?2:-3});lg('You got a tattoo.','🖋️')}),A('💉 Plastic surgery ($8,000)','ps',()=>{if(S.m<8000)return lg('You cannot afford it.');if(ch(.8)){ap({m:-8000,lk:12});lg('Surgery went great. You look amazing.','💉')}else{ap({m:-8000,lk:-15,hl:-5});lg('Surgery was botched.','💉')}}),A('👋 Make a friend','mf',()=>{if(ch(.6))addFr('Friend');else lg('You could not find anyone to talk to.')}),A('🏥 Go to rehab ($8,000)','rh',()=>{if(!S.fl.addict)return lg('You have no addiction.');if(S.m<8000)return lg('You cannot afford rehab.');ap({m:-8000});if(ch(.6)){delete S.fl.addict;lg('You got clean!','🏥')}else lg('Rehab did not stick.','🏥')}),['🏆 Achievements',()=>modal('<h3>🏆 Achievements</h3><p>'+['Millionaire','Billionaire','Graduate','Married','Parent','Lucky','Centenarian','Big family','Convict'].map(a=>(S.ach.includes(a)?'✅ ':'🔒 ')+a).join('<br>')+'</p>',[['Back',actSheet]])],['📋 Export save',()=>{try{navigator.clipboard.writeText(JSON.stringify(S));toast('Save copied.')}catch(e){toast('Copy failed.')}}],['📥 Import save',()=>{const t=prompt('Paste a save');if(!t)return;try{S=JSON.parse(t);busy=false;close();render();save()}catch(e){toast('Invalid save.')}}],A('🕶️ Commit a robbery','r',()=>{if(S.age<16)return lg('You are too young.');if(ch(.4)){ap({m:R(500,3000),k:-8});lg('You pulled off a robbery.','🕶️')}else{ap({h:-10,k:-10,m:-1000,rec:1});lg('You were arrested and fined.','🚔')}}),['Close',close]])}
+const SH={job:jobSheet,sch:schSheet,mon:monSheet,ppl:pplSheet,act:actSheet};
+function start(){modal('<h3>LIFEBOUND</h3><p>Every life starts somewhere. What is your name?</p><input id="nm" maxlength="20" placeholder="First name">',[['Be born',()=>{close();born(($('nm').value.trim()||P(FN)))}]]);busy=true}
+$('age').onclick=up;document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{if(S&&S.alive&&!busy)SH[b.dataset.t]()});
+$('nl').onclick=()=>{busy=true;modal('<h3>Start a new life?</h3><p>Your current life will be lost.</p>',[['Yes, start over',()=>{close();start()}],['Cancel',close]])};
+try{const d=localStorage.getItem(K);if(d)S=JSON.parse(d)}catch(e){}
+if(S&&S.alive)render();else start();
+})();
+</script></body></html>
